@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <string>
 #include <string_view>
 
 #include <link.h>
@@ -18,6 +19,9 @@ namespace trade_reroll {
 
 namespace {
 std::atomic<bool> gModuleOn{true};
+std::atomic<bool> gTradeSeen{false};
+bool gHookTrade = false;
+bool gHookTrade2 = false;
 
 void hideAcakButton() { pl::modmenu::unregisterButton("trade_reroll.acak"); }
 
@@ -46,6 +50,7 @@ CreateScreenFn gOrigTrade2{};
 
 void onTradeScreen() {
     TradeRerollMod::instance().getSelf().getLogger().info("Layar trade dibuka");
+    gTradeSeen = true;
     if (gModuleOn) {
         hideAcakButton();
         registerAcakButton();
@@ -92,9 +97,9 @@ void installHooks() {
     if (done) return;
     done = true;
     auto &log = TradeRerollMod::instance().getSelf().getLogger();
-    const bool a = hookScreen(0x92cdcb0, {0xd10383ff, 0xa9087bfd, 0xa9096ffc, 0xa90a67fa, 0xa90b5ff8, 0xa90c57f6}, tradeDetour, gOrigTrade);
-    const bool b = hookScreen(0x92ce100, {0xd10203ff, 0xa9047bfd, 0xf9002bf7, 0xa90657f6, 0xa9074ff4, 0x910103fd}, trade2Detour, gOrigTrade2);
-    log.info("Hook layar trade lama={} baru={}", a, b);
+    gHookTrade = hookScreen(0x92cdcb0, {0xd10383ff, 0xa9087bfd, 0xa9096ffc, 0xa90a67fa, 0xa90b5ff8, 0xa90c57f6}, tradeDetour, gOrigTrade);
+    gHookTrade2 = hookScreen(0x92ce100, {0xd10203ff, 0xa9047bfd, 0xf9002bf7, 0xa90657f6, 0xa9074ff4, 0x910103fd}, trade2Detour, gOrigTrade2);
+    log.info("Hook layar trade lama={} baru={}", gHookTrade, gHookTrade2);
 }
 } // namespace
 
@@ -143,16 +148,20 @@ bool TradeRerollMod::enable() {
         return true;
     }
 
+    installHooks();
+    const std::string status = std::string("Hook lama=") + (gHookTrade ? "OK" : "GAGAL") +
+                               " baru=" + (gHookTrade2 ? "OK" : "GAGAL");
+
     bool ok = pl::modmenu::ModuleBuilder("trade_reroll", "TradeReroll")
-                  .description("Acak trade villager")
+                  .description(status)
                   .defaultEnabled(true)
                   .onToggle([](std::string_view, bool enabled) {
                       gModuleOn = enabled;
-                      if (!enabled) hideAcakButton();
+                      hideAcakButton();
+                      // TES: nyalain ulang modul setelah buka trade buat munculin tombol
+                      if (enabled && gTradeSeen) registerAcakButton();
                   })
                   .registerModule();
-
-    if (ok) installHooks();
 
     if (!ok) self.getLogger().error("Gagal daftar menu TradeReroll");
     return ok;
