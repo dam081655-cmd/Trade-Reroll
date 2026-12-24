@@ -11,7 +11,6 @@ namespace {
 bool registerAcakButton() {
     return pl::modmenu::ButtonBuilder("trade_reroll.acak", "Acak Trade")
                    .moduleId("trade_reroll")
-                   .modId("trade_reroll")
                    .label("Acak Trade")
                    .svgIcon(R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#55FF55" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 0 1 14-5"/><path d="M18 2v4h-4"/><path d="M20 13a8 8 0 0 1-14 5"/><path d="M6 22v-4h4"/></svg>)")
                    .onEvent([](std::string_view, pl::modmenu::ButtonEvent event, float) {
@@ -70,7 +69,6 @@ bool TradeRerollMod::enable() {
 
     bool ok = pl::modmenu::ModuleBuilder("trade_reroll", "TradeReroll")
                   .description("Acak trade villager")
-                  .modId("trade_reroll")
                   .defaultEnabled(true)
                   .onToggle([](std::string_view, bool enabled) {
                       if (enabled) registerAcakButton();
